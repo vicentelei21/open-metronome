@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#faf3e3" />
+<title>節拍小屋 · Chiikawa 拍子機</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --cream: #faf3e3;
+    --paper: #fffdf7;
+    --ink: #4a3b32;
+    --ink-soft: #8a7668;
+    --pink: #ffa8bf;
+    --pink-deep: #ff7fa0;
+    --blue: #a9d6ff;
+    --blue-deep: #6fb6f5;
+    --yellow: #ffd54f;
+    --yellow-deep: #f0b429;
+    --radius-lg: 28px;
+    --radius-md: 18px;
+    --border: 3px solid var(--ink);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body { min-height: 100%; }
+
+  body {
+    font-family: 'M PLUS Rounded 1c', 'PingFang TC', 'PingFang SC', 'Microsoft JhengHei', 'Hiragino Sans GB', sans-serif;
+    color: var(--ink);
+    background-color: var(--cream);
+    background-image:
+      radial-gradient(circle at 12% 18%, #ffe3ec 0 14px, transparent 15px),
+      radial-gradient(circle at 88% 12%, #d9ecff 0 11px, transparent 12px),
+      radial-gradient(circle at 82% 78%, #fff0c2 0 13px, transparent 14px),
+      radial-gradient(circle at 8% 82%, #e3f4e4 0 10px, transparent 11px),
+      radial-gradient(circle at 50% 4%, #ffe9f0 0 8px, transparent 9px),
+      radial-gradient(circle at 45% 96%, #e6f0ff 0 9px, transparent 10px);
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: max(16px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
+    user-select: none;
+  }
+
+  .page {
+    width: 100%;
+    max-width: 430px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* ---------- header ---------- */
+  .brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 0 2px;
+    font-weight: 800;
+    font-size: 22px;
+    letter-spacing: 2px;
+  }
+  .brand .star { width: 22px; height: 22px; color: var(--yellow-deep); }
+  .brand .star:last-child { transform: scaleX(-1); }
+
+  /* ---------- main card ---------- */
+  .card {
+    background: var(--paper);
+    border: var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 8px 0 rgba(74, 59, 50, 0.9);
+    padding: 18px 18px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* ---------- stage: character + dots ---------- */
+  .stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding-top: 4px;
+  }
+
+  #character {
+    width: 168px;
+    height: 160px;
+    transform-origin: 50% 100%;
+    will-change: transform;
+    cursor: pointer;
+  }
+  #character svg { width: 100%; height: 100%; display: block; overflow: visible; }
+
+  .eyes { transform-box: fill-box; transform-origin: center; transition: transform 0.09s ease; }
+  .blink .eyes { transform: scaleY(0.08); }
+
+  .mouth-open { opacity: 0; transition: opacity 0.08s ease; }
+  .mouth-closed { opacity: 1; transition: opacity 0.08s ease; }
+  .singing .mouth-open { opacity: 1; }
+  .singing .mouth-closed { opacity: 0; }
+
+  .sparkle {
+    position: absolute;
+    pointer-events: none;
+    width: 18px;
+    height: 18px;
+    color: var(--yellow-deep);
+    opacity: 0;
+  }
+
+  .beat-dots {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    min-height: 22px;
+  }
+  .dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #f3e8d8;
+    border: 3px solid var(--ink);
+    transition: transform 0.12s ease, background-color 0.12s ease;
+  }
+  .dot.active { transform: scale(1.45); background: var(--blue); }
+  .dot.active.first { background: var(--pink-deep); }
+
+  /* ---------- BPM ---------- */
+  .bpm-block { display: flex; flex-direction: column; gap: 10px; }
+
+  .bpm-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .stepper {
+    width: 52px;
+    height: 52px;
+    flex: none;
+    border-radius: 50%;
+    border: var(--border);
+    background: var(--blue);
+    color: var(--ink);
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 0 4px 0 var(--ink);
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .stepper:active { transform: translateY(4px); box-shadow: 0 0 0 var(--ink); }
+
+  .bpm-display {
+    flex: 1;
+    text-align: center;
+    background: var(--cream);
+    border: var(--border);
+    border-radius: var(--radius-md);
+    padding: 6px 8px 8px;
+  }
+  #bpmValue {
+    font-size: 52px;
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .bpm-display small {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink-soft);
+    letter-spacing: 3px;
+    margin-top: 2px;
+  }
+  #tempoName { color: var(--pink-deep); letter-spacing: 1px; }
+
+  /* slider */
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 40px;
+    background: transparent;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 14px;
+    border-radius: 999px;
+    border: var(--border);
+    background: var(--track-fill, #fff3dd);
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 32px;
+    height: 32px;
+    margin-top: -12px;
+    border-radius: 50%;
+    background: var(--pink);
+    border: var(--border);
+    box-shadow: 0 3px 0 var(--ink);
+  }
+  input[type="range"]:active::-webkit-slider-thumb { box-shadow: 0 1px 0 var(--ink); }
+  input[type="range"]::-moz-range-track {
+    height: 14px;
+    border-radius: 999px;
+    border: var(--border);
+    background: #fff3dd;
+  }
+  input[type="range"]::-moz-range-progress {
+    height: 14px;
+    border-radius: 999px;
+    background: var(--pink);
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--pink);
+    border: var(--border);
+    box-shadow: 0 3px 0 var(--ink);
+  }
+
+  .tempo-marks {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink-soft);
+    padding: 0 2px;
+    margin-top: -6px;
+  }
+
+  /* ---------- play / tap ---------- */
+  .control-row {
+    display: flex;
+    gap: 12px;
+    align-items: stretch;
+  }
+
+  .btn {
+    border: var(--border);
+    border-radius: var(--radius-md);
+    font-family: inherit;
+    font-weight: 800;
+    color: var(--ink);
+    cursor: pointer;
+    box-shadow: 0 5px 0 var(--ink);
+    transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 56px;
+  }
+  .btn:active { transform: translateY(5px); box-shadow: 0 0 0 var(--ink); }
+
+  #tapBtn {
+    flex: 1;
+    background: var(--yellow);
+    font-size: 17px;
+    letter-spacing: 1px;
+  }
+
+  #playBtn {
+    flex: 1.4;
+    background: var(--pink-deep);
+    color: #fff;
+    font-size: 19px;
+    letter-spacing: 2px;
+  }
+  #playBtn.playing { background: var(--blue-deep); }
+  #playBtn svg { width: 20px; height: 20px; }
+
+  /* ---------- time signature ---------- */
+  .sig-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .sig-row .label { font-size: 14px; font-weight: 700; color: var(--ink-soft); flex: none; }
+  .sig-chips { display: flex; gap: 8px; flex: 1; }
+  .chip {
+    flex: 1;
+    min-height: 44px;
+    border: var(--border);
+    border-radius: 14px;
+    background: var(--paper);
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--ink);
+    cursor: pointer;
+    box-shadow: 0 3px 0 var(--ink);
+    transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.12s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+  .chip:active { transform: translateY(3px); box-shadow: 0 0 0 var(--ink); }
+  .chip[aria-pressed="true"] { background: var(--blue); }
+  .chip small { font-size: 10px; color: var(--ink-soft); font-weight: 700; }
+  .chip[aria-pressed="true"] small { color: var(--ink); }
+
+  /* ---------- sound toggles ---------- */
+  .toggles {
+    display: flex;
+    flex-direction: column;
+    border: var(--border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: var(--paper);
+  }
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    min-height: 60px;
+  }
+  .toggle-row + .toggle-row { border-top: 2px dashed #ead9c2; }
+  .toggle-icon {
+    width: 38px;
+    height: 38px;
+    flex: none;
+    border: var(--border);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .toggle-icon svg { width: 20px; height: 20px; }
+  .toggle-row[data-key="click"] .toggle-icon { background: var(--blue); }
+  .toggle-row[data-key="tone"] .toggle-icon { background: var(--yellow); }
+  .toggle-row[data-key="bell"] .toggle-icon { background: var(--pink); }
+  .toggle-text { flex: 1; min-width: 0; }
+  .toggle-text strong { display: block; font-size: 15px; }
+  .toggle-text span { display: block; font-size: 12px; color: var(--ink-soft); font-weight: 500; }
+
+  .switch {
+    position: relative;
+    width: 60px;
+    height: 34px;
+    flex: none;
+    border: var(--border);
+    border-radius: 999px;
+    background: #eee2d0;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+    padding: 0;
+  }
+  .switch .knob {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid var(--ink);
+    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .switch[aria-checked="true"] .knob { transform: translateX(26px); }
+  .toggle-row[data-key="click"] .switch[aria-checked="true"] { background: var(--blue-deep); }
+  .toggle-row[data-key="tone"] .switch[aria-checked="true"] { background: var(--yellow-deep); }
+  .toggle-row[data-key="bell"] .switch[aria-checked="true"] { background: var(--pink-deep); }
+  .toggle-row.off .toggle-text { opacity: 0.45; }
+
+  /* ---------- focus ---------- */
+  button:focus-visible, input:focus-visible, .switch:focus-visible {
+    outline: 3px solid var(--blue-deep);
+    outline-offset: 2px;
+  }
+
+  .hint {
+    text-align: center;
+    font-size: 12px;
+    color: var(--ink-soft);
+    font-weight: 500;
+    line-height: 1.6;
+    padding: 0 8px;
+  }
+
+  @media (min-width: 768px) {
+    .page { max-width: 460px; }
+    #character { width: 190px; height: 181px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="brand">
+    <svg class="star" viewBox="0 0 24 24" fill="currentColor" stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round"><path d="M12 2.5l2.6 5.9 6.4.6-4.8 4.3 1.4 6.3L12 16.4l-5.6 3.2 1.4-6.3L3 9l6.4-.6z"/></svg>
+    節拍小屋
+    <svg class="star" viewBox="0 0 24 24" fill="currentColor" stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round"><path d="M12 2.5l2.6 5.9 6.4.6-4.8 4.3 1.4 6.3L12 16.4l-5.6 3.2 1.4-6.3L3 9l6.4-.6z"/></svg>
+  </header>
+
+  <main class="card">
+
+    <div class="stage">
+      <svg class="sparkle" id="sparkleL" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1l2.4 7.6L22 11l-7.6 2.4L12 21l-2.4-7.6L2 11l7.6-2.4z"/></svg>
+      <svg class="sparkle" id="sparkleR" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1l2.4 7.6L22 11l-7.6 2.4L12 21l-2.4-7.6L2 11l7.6-2.4z"/></svg>
+
+      <div id="character" role="img" aria-label="跟著節拍跳動的小白熊">
+        <svg viewBox="0 0 200 190">
+          <!-- ears -->
+          <circle cx="58" cy="40" r="20" fill="#fffdf7" stroke="#4a3b32" stroke-width="6"/>
+          <circle cx="142" cy="40" r="20" fill="#fffdf7" stroke="#4a3b32" stroke-width="6"/>
+          <circle cx="58" cy="40" r="9" fill="#ffd9e3"/>
+          <circle cx="142" cy="40" r="9" fill="#ffd9e3"/>
+          <!-- head-body blob -->
+          <path d="M100 26 C150 26 174 66 174 108 C174 152 141 178 100 178 C59 178 26 152 26 108 C26 66 50 26 100 26 Z"
+                fill="#fffdf7" stroke="#4a3b32" stroke-width="6" stroke-linejoin="round"/>
+          <!-- blush -->
+          <ellipse cx="52" cy="124" rx="11" ry="6.5" fill="#ffb7c9" opacity="0.85"/>
+          <ellipse cx="148" cy="124" rx="11" ry="6.5" fill="#ffb7c9" opacity="0.85"/>
+          <!-- eyes -->
+          <g class="eyes">
+            <ellipse cx="74" cy="102" rx="7" ry="9.5" fill="#4a3b32"/>
+            <ellipse cx="126" cy="102" rx="7" ry="9.5" fill="#4a3b32"/>
+            <circle cx="71.5" cy="98.5" r="2.4" fill="#fff"/>
+            <circle cx="123.5" cy="98.5" r="2.4" fill="#fff"/>
+          </g>
+          <!-- mouth: closed smile -->
+          <path class="mouth-closed" d="M92 120 Q100 128 108 120" fill="none" stroke="#4a3b32" stroke-width="4" stroke-linecap="round"/>
+          <!-- mouth: open (singing on accent) -->
+          <g class="mouth-open">
+            <ellipse cx="100" cy="124" rx="9" ry="8" fill="#4a3b32"/>
+            <ellipse cx="100" cy="127" rx="5" ry="4" fill="#ff8fa8"/>
+          </g>
+        </svg>
+      </div>
+
+      <div class="beat-dots" id="beatDots" aria-hidden="true"></div>
+    </div>
+
+    <div class="bpm-block">
+      <div class="bpm-row">
+        <button class="stepper" id="bpmDown" aria-label="減慢一拍">−</button>
+        <div class="bpm-display" aria-live="polite">
+          <span id="bpmValue">100</span>
+          <small>BPM · <span id="tempoName">Andante</span></small>
+        </div>
+        <button class="stepper" id="bpmUp" aria-label="加快一拍">＋</button>
+      </div>
+      <input type="range" id="bpmSlider" min="40" max="208" step="1" value="100" aria-label="速度，每分鐘拍數" />
+      <div class="tempo-marks"><span>40 Largo</span><span>208 Presto</span></div>
+    </div>
+
+    <div class="control-row">
+      <button class="btn" id="tapBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><path d="M9 11.5V4.8a1.8 1.8 0 0 1 3.6 0v5.7"/><path d="M12.6 10.5a1.8 1.8 0 0 1 3.6.9"/><path d="M16.2 11.4a1.7 1.7 0 0 1 3.3 1l-.6 3.6c-.4 2.8-2.4 5-6 5-3.1 0-4.4-1.4-6-3.8l-1.9-3c-.6-1 .3-2.3 1.4-1.9l1.6.6z"/></svg>
+        點拍測速
+      </button>
+      <button class="btn" id="playBtn" aria-pressed="false">
+        <svg id="playIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <span id="playLabel">開始</span>
+      </button>
+    </div>
+
+    <div class="sig-row">
+      <span class="label">拍號</span>
+      <div class="sig-chips" role="group" aria-label="每小節拍數">
+        <button class="chip" data-sig="2" aria-pressed="false">2<small>拍</small></button>
+        <button class="chip" data-sig="3" aria-pressed="false">3<small>拍</small></button>
+        <button class="chip" data-sig="4" aria-pressed="true">4<small>拍</small></button>
+        <button class="chip" data-sig="6" aria-pressed="false">6<small>拍</small></button>
+      </div>
+    </div>
+
+    <section class="toggles" aria-label="聲音開關">
+      <div class="toggle-row" data-key="click">
+        <div class="toggle-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#4a3b32" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5" fill="#4a3b32"/><circle cx="16.5" cy="15" r="2.5" fill="#4a3b32"/></svg>
+        </div>
+        <div class="toggle-text">
+          <strong>節拍聲</strong>
+          <span>木魚噠噠聲，每拍響</span>
+        </div>
+        <button class="switch" role="switch" aria-checked="true" data-sound="click" aria-label="節拍聲開關"><span class="knob"></span></button>
+      </div>
+      <div class="toggle-row" data-key="tone">
+        <div class="toggle-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#4a3b32" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v9.5a4 4 0 0 0 8 0V3"/><path d="M6 3h4M14 3h4"/><path d="M12 16.5V21"/></svg>
+        </div>
+        <div class="toggle-text">
+          <strong>音調聲</strong>
+          <span>柔和音高 Do～Sol，跟拍哼唱</span>
+        </div>
+        <button class="switch" role="switch" aria-checked="true" data-sound="tone" aria-label="音調聲開關"><span class="knob"></span></button>
+      </div>
+      <div class="toggle-row" data-key="bell">
+        <div class="toggle-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#4a3b32" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2.5h-15z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/><path d="M12 3v2"/></svg>
+        </div>
+        <div class="toggle-text">
+          <strong>重音鈴</strong>
+          <span>每小節第一拍，叮～</span>
+        </div>
+        <button class="switch" role="switch" aria-checked="true" data-sound="bell" aria-label="重音鈴開關"><span class="knob"></span></button>
+      </div>
+    </section>
+
+  </main>
+
+  <p class="hint">點一下小白熊也會發出聲音哦 ♪<br/>速度會即時生效，設定自動保存在這台裝置上。</p>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
